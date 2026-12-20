@@ -1,0 +1,35 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    # 每天 UTC 00:00（北京时间 08:00）自动运行一次
+    - cron: "0 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Sync branch from upstream
+        env:
+          UPSTREAM_REPO: jhaizhou-ops/S2Arm
+          BRANCH: main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git remote add upstream "https://x-access-token:${GITHUB_TOKEN}@github.com/${UPSTREAM_REPO}.git"
+          git fetch upstream "${BRANCH}" --prune
+
+          git checkout -B "${BRANCH}" "origin/${BRANCH}"
+          git merge --ff-only "upstream/${BRANCH}"
+          git push origin "${BRANCH}"
